@@ -29,6 +29,11 @@
 #define cosf(x) ((float)cos((double)(x)))
 #define fabsf(x) ((float)fabs((double)(x)))
 
+/* GCC can fuse multiply-adds on FMA-capable targets. Keep the separate
+ * float32 rounding steps required by the bit-exact window oracle. */
+#if defined(__GNUC__) && !defined(__clang__)
+#  pragma GCC optimize ("fp-contract=off")
+#endif
 #include "src/libFLAC/window.c"
 
 #include "_cgo_export.h"
