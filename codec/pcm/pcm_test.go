@@ -181,12 +181,8 @@ func TestDecoderTrickleRead(t *testing.T) {
 	// Use ReadFull to collect them all.
 	dst := make([]float64, len(samples))
 	got, err := codec.ReadFull(dec, dst)
-	// ReadFull returns ErrUnexpectedEOF if EOF hits before buf is full,
-	// but we have exactly the right amount, so the underlying reader will
-	// return the last byte with EOF. ReadFull treats n == len(buf) with
-	// ErrUnexpectedEOF — which is fine, the data is correct.
+	require.NoError(t, err)
 	assert.Equal(t, len(samples), len(got.Data))
-	_ = err
 
 	for i, v := range samples {
 		assert.InDelta(t, v, dst[i], 0.001, "sample %d", i)
@@ -309,8 +305,8 @@ func TestReadFull(t *testing.T) {
 
 	dst := make([]float64, len(samples))
 	got, err := codec.ReadFull(dec, dst)
+	require.NoError(t, err)
 	assert.Equal(t, len(samples), len(got.Data))
-	_ = err
 
 	for i, v := range samples {
 		assert.InDelta(t, v, dst[i], 0.001, "sample %d", i)
@@ -331,4 +327,15 @@ func TestEncoderEmptyBuf(t *testing.T) {
 	assert.Equal(t, 0, n)
 	assert.NoError(t, err)
 	assert.Equal(t, 0, buf.Len())
+}
+
+func TestReadFullShortStream(t *testing.T) {
+	dec, err := NewDecoder(bytes.NewReader([]byte{0, 0}), consts.SampleRate44100, 1, mutations.FormatInt16)
+	require.NoError(t, err)
+	dst := make([]float64, 2)
+	got, err := codec.ReadFull(dec, dst)
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	require.Len(t, got.Data, 1)
+	_, err = codec.ReadFull(dec, dst)
+	require.ErrorIs(t, err, io.EOF)
 }
