@@ -15,7 +15,7 @@ hardware-accelerated video offload framework — module
 
 The defining trait of this repo is **fidelity**. Every compressed audio codec is
 a **1:1 port of its canonical C reference** held to a **bit-exact / byte-identical
-parity gate** against that reference, and the default build is **`CGO_ENABLED=0`**
+parity gate** against that reference, and the **`CGO_ENABLED=0`** build is
 pure Go, with the original C libraries available as optional cgo backends. You get
 the C codecs' exact output without linking any C — or link the C reference when
 you want it.
@@ -33,14 +33,13 @@ video:  Packet ──hwaccel.Decode──► Frame ──(transform)──► Fr
 | **Codec engines** | [`libraries/aac`](libraries/aac) · [`libraries/mp3`](libraries/mp3) · [`libraries/flac`](libraries/flac) · [`libraries/opus`](libraries/opus) · [`libraries/ogg`](libraries/ogg) (the 1:1 C ports + cgo backends + parity gates; not for external import) |
 | **Containers** | [`containers/wav`](containers/wav) · [`containers/ogg`](containers/ogg) · [`containers/flac`](containers/flac) · [`containers/mp3`](containers/mp3) · [`containers/mp4`](containers/mp4) · [`containers/adts`](containers/adts) |
 | **Video** | [`codec/hwaccel`](codec/hwaccel) (hardware encode/decode framework) · [`video`](video) (shared `Frame`/`Packet` types) |
-| **Sample pipeline** | [`resample`](resample) · [`mutations`](mutations) · [`loudness`](loudness) · [`vad`](vad) · [`aec`](aec) · [`generators`](generators) · [`timeline`](timeline) · [`mixer`](mixer) · [`buffers`](buffers) |
+| **Sample pipeline** | [`resample`](resample) · [`mutations`](mutations) · [`loudness`](loudness) · [`vad`](vad) · [`aec`](aec) · [`denoise`](denoise) · [`duplex`](duplex) · [`generators`](generators) · [`timeline`](timeline) · [`mixer`](mixer) · [`buffers`](buffers) |
 | **Runtime / IO** | [`devices`](devices) · [`events`](events) · [`consts`](consts) · [`inspection`](inspection) · [`tools`](tools) |
 
-The only required runtime dependency is `github.com/stretchr/testify` (tests). The
-video/device subsystems pull in a few more — `ebitengine/purego` (dlopen video and
-PulseAudio libraries with no cgo), `golang.org/x/sys` (V4L2 ioctls), `jfreymuth/pulse`
-(PulseAudio), `bubbletea`/`lipgloss` (the `tools` TUI), and `go-hpt` (mixer timing).
-The audio codecs themselves need none of these.
+Runtime dependencies vary by package. Hardware video uses `purego` and
+`golang.org/x/sys`, Linux audio uses `jfreymuth/pulse`, and the mixer uses
+`go-hpt`. The audio codecs need none of these. Tests use `github.com/stretchr/testify`.
+See [go.mod](go.mod) for versions.
 
 ## Audio codecs
 
@@ -136,6 +135,8 @@ the [hardware-video section of BENCHMARKS.md](BENCHMARKS.md#hardware-video-hwacc
 - **[mixer](mixer)** — sums multiple `timeline.Source` streams onto an SPSC ring for a device callback.
 - **[buffers](buffers)** — lock-free SPSC ring of `float64` samples for bridging audio callbacks across goroutines.
 - **[aec](aec)** — acoustic echo cancellation: a 1:1 pure-Go port of WebRTC's AEC3, removing a known far-end (loudspeaker) signal from a near-end (microphone) capture; bit-exact parity against a fetched (not vendored) C++ oracle.
+- **[denoise](denoise)** — streaming mono noise suppression with RNNoise (48 kHz) or GTCRN (16 kHz).
+- **[duplex](duplex)** — full-duplex voice sessions with paced playback, echo cancellation, noise suppression and speech events.
 - **[devices](devices)** — OS audio device enumeration, hotplug, and capture/render streams (CoreAudio, WASAPI, PulseAudio).
 - **[events](events)** — typed pub-sub bus (generic `Bus[T]`, synchronous delivery).
 - **[consts](consts)** — shared numeric constants (sample rates, equal-temperament note frequencies).
@@ -229,9 +230,9 @@ only the constructor (and, for AAC/MP3 encode, the build tag).
 ### Running things
 
 ```sh
-# Whole suite — green out of the box. Uses cgo by default, so it links the
-# vendored C reference backends and needs a C compiler (clang/gcc) on PATH.
-go test ./...
+# Pure-Go build, then the default test suite as in Linux CI (clang and pkg-config).
+CGO_ENABLED=0 go build ./...
+CGO_ENABLED=1 CC=clang CXX=clang++ go test ./...
 
 # Runnable examples (each codec/container has standalone binaries under examples/)
 go run ./codec/flac/examples/roundtrip
@@ -246,15 +247,10 @@ MISE_EXPERIMENTAL=1 mise run //libraries/mp3:parity         # decode; encode-par
 MISE_EXPERIMENTAL=1 mise run //libraries/aac:parity         # exact-integer, -tags 'aac_strict aacfdk'
 ```
 
-The **build** claims in this README are about the pure-Go default — `CGO_ENABLED=0
-go build ./...` links zero C. The **test** command above is different: `go test
-./...` builds with cgo enabled by default, so it compiles and links the C reference
-backends and therefore needs a C compiler (clang/gcc). A bare `go test ./...` is
-genuinely green and exercises the default (fast, non-strict) build alongside the
-cgo reference paths — but it does **not** run the bit-exact oracles. Those parity
-gates additionally need clang with `-ffp-contract=off`, supplied via the mise env
-together with the `*_strict` tags (see [CONTRIBUTING.md](CONTRIBUTING.md)); they do not run
-under a bare `go test`.
+Go normally enables cgo for native builds when a C compiler is available.
+Set `CGO_ENABLED=0` to select the pure-Go ports. The cgo test run also exercises
+vendored C backends, but strict codec parity checks require the separate
+mise tasks above (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 The other `devices/` examples (`echo`, `play`, `record`, `watch`) and the
 `timeline`/`tools` playback examples open real audio hardware and run until
