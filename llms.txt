@@ -19,7 +19,7 @@ marketplace hosted in this repository:
 - [README.md](https://raw.githubusercontent.com/daniel-sullivan/go-mediatoolkit/main/README.md): A pure-Go audio and video toolkit: streaming codecs, containers, a sample pipeline (resample / mutate / mix / time-line), OS audio devices, and a hardware-accelerated video offload framework — module github.com/daniel-sullivan/go-mediatoolkit, Go…
 - [Audio codec benchmarks — pure-Go (native) vs C (cgo)](https://raw.githubusercontent.com/daniel-sullivan/go-mediatoolkit/main/BENCHMARKS.md): This document compares each audio codec's pure-Go 1:1 port (the NewNative… path) against its vendored C reference (the cgo backend), for decode and — where an encoder exists — encode, on this host.
 - [Licensing](https://raw.githubusercontent.com/daniel-sullivan/go-mediatoolkit/main/LICENSING.md): go-mediatoolkit is MIT-licensed (see LICENSE). A few vendored third-party engines and the Go code derived from them carry their own licenses. This file maps them so you know exactly what a given build links.
-- [Contributing to go-mediatoolkit](https://raw.githubusercontent.com/daniel-sullivan/go-mediatoolkit/main/CONTRIBUTING.md): Pure-Go audio + video toolkit. Module path: github.com/daniel-sullivan/go-mediatoolkit. Go 1.26. Only runtime dep: github.com/stretchr/testify.
+- [Contributing to go-mediatoolkit](https://raw.githubusercontent.com/daniel-sullivan/go-mediatoolkit/main/CONTRIBUTING.md): Pure-Go audio + video toolkit. Module path: github.com/daniel-sullivan/go-mediatoolkit. Go 1.26. See go.mod for dependencies.
 
 ## Audio codecs
 

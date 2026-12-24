@@ -1,11 +1,12 @@
 # Contributing to go-mediatoolkit
 
-Pure-Go audio + video toolkit. Module path: `github.com/daniel-sullivan/go-mediatoolkit`. Go 1.26. Only runtime dep: `github.com/stretchr/testify`.
+Pure-Go audio + video toolkit. Module path: `github.com/daniel-sullivan/go-mediatoolkit`. Go 1.26. See [go.mod](go.mod) for dependencies.
 
 ## Packages
 
 - `codec/` — streaming `Encoder`/`Decoder` interfaces; subpackages per format (`opus`, `pcm`, `flac`, `mp3`, `aac`).
-- `containers/` — container parsers; generic `Header[E]` view plus format-specific extras (`wav`, `ogg`, `flac`, `mp3`, `mp4`).
+- `codec/hwaccel/` — hardware video encoding and decoding using the shared `video/` frame and packet types.
+- `containers/` — container parsers; generic `Header[E]` view plus format-specific extras (`wav`, `ogg`, `flac`, `mp3`, `mp4`, `adts`).
 - `mutations/` — sample transforms (format conversion, interleaving, trimming, chunking).
 - `resample/` — pure-Go libsamplerate port; sinc/linear/zoh.
 - `generators/` — test signal helpers.
@@ -20,6 +21,7 @@ Pure-Go audio + video toolkit. Module path: `github.com/daniel-sullivan/go-media
 - `loudness/` — EBU R128 / ITU-R BS.1770-4 loudness metering and normalisation (`Meter`, `Measure`, `Normalize`, `Normalizer`, `Limiter`, `Leveller`, `Monitor`); vendored libebur128 is a cgo parity oracle only, not a runtime backend.
 - `vad/` — streaming voice-activity detection (`Detector`, three engines: `EnergyDetector`, `WebRTCDetector`, `SileroDetector`) plus VAD-driven dynamics (`Gate`, `Ducker`); vendored libfvad is a bit-exact cgo parity oracle for the WebRTC engine, the vendored Silero ONNX model is an opt-in cgo parity oracle for the neural engine — neither is a runtime backend.
 - `aec/` — acoustic echo cancellation: a 1:1 pure-Go port of WebRTC's AEC3 (`Canceller`, a two-stream `FeedFarEnd`/`Process` API); the fetched (not vendored) C++ oracle is a parity check only, not a runtime backend.
+- `denoise/` — streaming noise suppression with RNNoise (`libraries/rnnoise`) and GTCRN.
 - `duplex/` — full-duplex voice-session engine (`Engine`): a paced 10 ms render path (jitter buffer, seam crossfade, ambient bed) coupled to a capture path (AEC, denoise chain, VAD speech events with pre-roll) on one audio goroutine.
 - `tools/` — example-only helpers that pull from multiple top-level packages (e.g. `audioio` bridges devices+timeline, `devicepicker` is a TUI) plus repo tooling (`llmsgen` regenerates `llms.txt`/`llms-full.txt`). Not for production import.
 
@@ -51,7 +53,10 @@ generated `llms.txt`/`llms-full.txt` are current (`mise run llms:check`); and on
 `blackbox-reusable.yml`) builds a version-matched upstream reference CLI and runs
 that codec's `parity:blackbox` mise task — each surfaces its own README badge.
 
-Locally, run `go test ./...` for the pure-Go packages.
+For the pure-Go build and cgo test commands, see [Running things](README.md#running-things).
+Use `mise run llms` after README or public API changes, then `mise run llms:check`.
+The `sanitizers.yml` workflow also runs AddressSanitizer on Linux, excluding
+`internal/parity_tests` packages.
 
 Bit-exact cgo parity suites (libFLAC oracle vs the pure-Go port) are **not**
 covered by a bare `go test`: they require the `flac_strict` build tag and a
@@ -170,6 +175,7 @@ across its two ported engines, and neither follows the FLAC/MP3/AAC/loudness
 
 See `vad/README.md`'s Verification section for the full tier breakdown and
 `LICENSING.md` for the libfvad/Silero fence map.
+
 The `aec` package (WebRTC AEC3 echo cancellation) is a 1:1 port like FLAC/Opus
 — BSD-3-Clause, no license fence, compiles in the default build — but its
 parity oracle (freedesktop's `webrtc-audio-processing` v2.1 + abseil-cpp) is
