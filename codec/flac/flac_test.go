@@ -163,9 +163,8 @@ func TestSmallReadBuffer(t *testing.T) {
 	require.NoError(t, err)
 
 	out := make([]float64, 0, len(input))
-	// Buffer holds ~32 stereo frames at a time — far smaller than a
-	// FLAC block (default 4096 samples-per-channel).
-	tmp := make([]float64, 64)
+	// Split a stereo frame across reads to check both channel order and count.
+	tmp := make([]float64, 65)
 	for {
 		audio, err := dec.Read(tmp)
 		out = append(out, audio.Data...)

@@ -73,7 +73,9 @@ func ReadFull(dec Decoder, buf []float64) (mutations.Audio, error) {
 		got, err = dec.Read(buf[n:])
 		n += len(got.Data)
 	}
-	if n > 0 && err == io.EOF {
+	if n == len(buf) && err == io.EOF {
+		err = nil
+	} else if n > 0 && err == io.EOF {
 		err = io.ErrUnexpectedEOF
 	}
 	return mutations.Audio{

@@ -74,24 +74,9 @@ func (d *decoder) Read(out []float64) (mutations.Audio, error) {
 	return d.wrap(out, written, channels, sampleRate), nil
 }
 
-// drainPending copies as many leftover scratch samples as fit in out
-// (rounded down to a channel boundary). Returns the count copied.
+// Read counts interleaved samples, so a frame can span two calls.
 func (d *decoder) drainPending(out []float64) int {
-	if d.pendingOff >= d.pendingTotal {
-		return 0
-	}
-	channels := d.channelsCache
-	if channels < 1 {
-		return 0
-	}
-	avail := d.pendingTotal - d.pendingOff
-	take := avail
-	if take > len(out) {
-		take = (len(out) / channels) * channels
-	}
-	if take == 0 {
-		return 0
-	}
+	take := min(len(out), d.pendingTotal-d.pendingOff)
 	for i := 0; i < take; i++ {
 		out[i] = float64(d.scratch[d.pendingOff+i]) * scale16
 	}

@@ -261,3 +261,24 @@ func TestEncoderEmptyWriteIsNoop(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, n)
 }
+
+func TestReadSplitStereoFrame(t *testing.T) {
+	// Silent MPEG-1 Layer III frames at 128 kbps, 44.1 kHz, stereo.
+	frame := make([]byte, 417)
+	copy(frame, []byte{0xff, 0xfb, 0x90, 0x00})
+	dec, err := NewDecoder(bytes.NewReader(bytes.Repeat(frame, 3)))
+	require.NoError(t, err)
+
+	buf := make([]float64, 65)
+	total := 0
+	for {
+		audio, err := dec.Read(buf)
+		total += len(audio.Data)
+		if err == io.EOF {
+			break
+		}
+		require.NoError(t, err)
+		require.NotEmpty(t, audio.Data)
+	}
+	require.Equal(t, 3*1152*2, total)
+}

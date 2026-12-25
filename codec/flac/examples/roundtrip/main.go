@@ -53,7 +53,10 @@ func main() {
 	}
 
 	output := make([]float64, len(input.Data))
-	got, _ := codec.ReadFull(dec, output)
+	got, err := codec.ReadFull(dec, output)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	var peak float64
 	for _, v := range got.Data {
